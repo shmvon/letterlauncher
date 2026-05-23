@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:260429_LetterLauncher}",
+            "name": "Debug LetterLauncher",
+            "target": "LetterLauncher",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug LetterLauncher"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:260429_LetterLauncher}",
+            "name": "Release LetterLauncher",
+            "target": "LetterLauncher",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release LetterLauncher"
+        }
+    ]
+}
