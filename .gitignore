@@ -6,7 +6,10 @@
 /Packages
 xcuserdata/
 /Ignore
+/_Ignore
+/_Scratch
 DerivedData/
 .swiftpm/configuration/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
+/*.app

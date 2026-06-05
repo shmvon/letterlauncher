@@ -12,11 +12,6 @@ let package = Package(
         .executableTarget(
             name: "LetterLauncher"
         ),
-        .testTarget(
-            name: "LetterLauncherTests",
-            dependencies: ["LetterLauncher"],
-            path: "Ignore/Tests/LetterLauncherTests"
-        ),
     ],
     swiftLanguageModes: [.v6]
 )

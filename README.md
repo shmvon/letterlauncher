@@ -1,10 +1,74 @@
-LetterLauncher
+# 🚀 LetterLauncher
 
-A keyboard-first macOS app launcher. 
+A keyboard-first, ultra-fast macOS application launcher built with Swift and SwiftUI.
 
-Press the hotkey, type the first letter and navigate with the arrows to your app.
-Press space to assign favorites, and space to open. 
+LetterLauncher runs as a lightweight menu bar utility. With a single keyboard shortcut, it brings up a modern, translucent overlay showing your applications. You can instantly jump to apps by typing their first letter, navigate with arrow keys, and launch them with `Return`.
 
+---
 
-# Installation
-Either build or download the app.
+## ✨ Features
+
+- **Keyboard-First Design**: Launch any app in seconds without touching your mouse.
+- **Letter Jump**: Press a letter key to immediately focus on applications starting with that character.
+- **Translucent Overlay**: A beautiful macOS-native design utilizing `.ultraThinMaterial` for a sleek, glassmorphic look.
+- **Favorites System**: Keep your most-used apps handy. Toggle favorites with the `Space` key and view them in a dedicated grid.
+- **Customizable Shortcuts**: Modify the global hotkeys for both **Favorites** and **All Apps** views directly from the menu bar status item.
+
+---
+
+## ⌨️ How to Use
+
+### Global Shortcuts (Default)
+- **All Applications**: `Ctrl` + `Shift` + `J`
+- **Favorites Only**: `Ctrl` + `J`
+
+### In-App Navigation
+- **`Type a Letter`**: Focus/jump to the first app starting with that letter.
+- **`Left / Right Arrow`**: Navigate item-by-item.
+- **`Up / Down Arrow`**: Navigate row-by-row (grid spans 7 items wide).
+- **`Space`**: Toggle the current application as a favorite (displays a ★).
+- **`Return` / `Enter`**: Launch the selected application.
+- **`Escape (⎋)`** or **`Click Outside`**: Close the launcher overlay.
+
+---
+
+## 🛠️ Build and Installation
+
+To install and build the application on your computer:
+
+1. **Clone or Download the Repository**:
+   ```bash
+   git clone https://github.com/shmvon/letterlauncher.git
+   cd letterlauncher
+   ```
+
+2. **Run the Build Script**:
+   The `build.sh` script automates the compilation, packages the executable into a macOS `.app` bundle, names it based on your computer name, and signs it locally (ad-hoc signing) so it runs immediately.
+   ```bash
+   ./build.sh
+   ```
+
+3. **Install**:
+   Move the generated `LetterLauncher-<your-computer-name>.app` to your `/Applications` folder.
+
+---
+
+## 📂 Project Structure
+
+- [Sources](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/Sources) - Swift source files containing the app logic and SwiftUI views.
+- [Resources](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/Resources) - Shared assets, including the high-resolution application icon.
+- [build.sh](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/build.sh) - Compilation and packaging script.
+- `_Ignore/` - Local development notes, guides, and temporary scratch tests (excluded from GitHub via `.gitignore`).
+- `_Scratch/` - Directory for backups, raw assets, and older build versions (excluded from GitHub via `.gitignore`).
+
+---
+
+## 🔒 Permissions & Security
+
+Since LetterLauncher registers global hotkeys and launches other applications, macOS will prompt you to grant it permissions:
+- **Accessibility**: Required for `HotkeyManager` to listen to the global keyboard shortcuts even when the app is in the background.
+- **Automation / System Events**: Required to launch other applications.
+
+---
+
+*Created by [shmvon](https://github.com/shmvon)*
