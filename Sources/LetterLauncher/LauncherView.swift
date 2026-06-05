@@ -97,6 +97,7 @@ struct AppItemView: View {
     let isSelected: Bool
     let activeLetter: String?
     
+    @ObservedObject private var state = ViewState.shared
     @StateObject private var settings = SettingsManager.shared
     
     var isFav: Bool {
@@ -150,7 +151,7 @@ struct AppItemView: View {
                 }) {
                     Image(systemName: isFav ? "star.fill" : "star")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(isFav ? .yellow : .white.opacity(0.9))
+                        .foregroundColor(isFav ? (state.mode == .favorites ? Color(red: 0.72, green: 0.72, blue: 0.74) : .yellow) : .white.opacity(0.9))
                         .padding(3)
                         .background(Circle().fill(Color.black.opacity(0.4)))
                 }

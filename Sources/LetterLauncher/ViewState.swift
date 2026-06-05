@@ -134,7 +134,24 @@ class ViewState: ObservableObject {
     func toggleFavoriteOnSelected() {
         guard displayedApps.indices.contains(selectedAppIndex) else { return }
         let app = displayedApps[selectedAppIndex]
-        SettingsManager.shared.toggleFavorite(appPath: app.url.path)
+        let isCurrentlyFavorite = SettingsManager.shared.isFavorite(appPath: app.url.path)
+        
+        if isCurrentlyFavorite {
+            let alert = NSAlert()
+            alert.messageText = "Remove from Favorites?"
+            alert.informativeText = "Are you sure you want to remove \(app.name) from your favorites?"
+            alert.addButton(withTitle: "Remove")
+            alert.addButton(withTitle: "Cancel")
+            alert.alertStyle = .warning
+            
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            let response = alert.runModal()
+            if response == .alertFirstButtonReturn {
+                SettingsManager.shared.toggleFavorite(appPath: app.url.path)
+            }
+        } else {
+            SettingsManager.shared.toggleFavorite(appPath: app.url.path)
+        }
     }
     
     func launchSelectedApp() {
