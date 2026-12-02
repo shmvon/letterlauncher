@@ -1,16 +1,20 @@
 #!/bin/bash
-# Builds LetterLauncher.app from source. Works on any Mac with Xcode or the Command Line Tools
-# (xcode-select --install) and Swift 6. Incremental: the cache in /private/tmp is kept between builds.
+# Builds <App>.app from a Swift package. Works on any Mac with Xcode or the Command Line Tools
+# (xcode-select --install) and Swift 6. Incremental: the build cache in /private/tmp is kept.
 #
-#   bash build.sh                 Ask for a name suffix and install location (dialog)
-#   bash build.sh --no-dialog     No dialog: build LetterLauncher.app in this folder
-#   bash build.sh --install       With --no-dialog: install into /Applications
-#   bash build.sh --suffix NAME   With --no-dialog: build LetterLauncher_NAME.app
-#   bash build.sh --zip           Also make dist/LetterLauncher-<version>.zip (for a GitHub release)
+#   bash build.sh                 Dialog: name suffix and install location (default: <App>.app into /Applications)
+#   bash build.sh --no-dialog     No dialog: <App>.app into /Applications
+#   bash build.sh --here          No dialog: build into this folder instead of /Applications
+#   bash build.sh --suffix NAME   No dialog: build <App>_NAME.app
+#   bash build.sh --zip           Also make dist/<App>[_NAME]-<version>.zip (for a GitHub release)
 #   bash build.sh --clean         Flush the build cache first
+#   bash build.sh --help          Show this text
 set -e
 
-BASE_APP_NAME="LetterLauncher"
+# Per-app settings: the only lines that differ between apps
+BASE_APP_NAME="LetterLauncher"   # Bundle and executable name
+DEPLOYMENT_TARGET="13.0"          # Oldest macOS the app runs on (match platforms: in Package.swift)
+
 WORKSPACE_DIR="$(cd "$(dirname "$0")" && pwd)"
 # Double-clicking (or running it from elsewhere) starts in another folder; SwiftPM needs the package folder
 cd "$WORKSPACE_DIR"
@@ -18,18 +22,20 @@ VERSION=$(tr -d '[:space:]' < "$WORKSPACE_DIR/VERSION")
 BUILD_NUMBER=$(git -C "$WORKSPACE_DIR" rev-list --count HEAD 2>/dev/null || echo 1)
 
 USE_DIALOG=true
-INSTALL_TO_APPS=false
+INSTALL_TO_APPS=true
 CUSTOM_SUFFIX=""
 MAKE_ZIP=false
 CLEAN=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-dialog) USE_DIALOG=false ;;
-        --install) INSTALL_TO_APPS=true ;;
-        --suffix) CUSTOM_SUFFIX="$2"; shift ;;
+        --install) USE_DIALOG=false; INSTALL_TO_APPS=true ;;   # The default; kept for old habits
+        --here) USE_DIALOG=false; INSTALL_TO_APPS=false ;;
+        --suffix) USE_DIALOG=false; CUSTOM_SUFFIX="$2"; shift ;;
         --zip) MAKE_ZIP=true ;;
         --clean) CLEAN=true ;;
-        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+        # The help text is the header comment, up to the first line that isn't a comment
+        -h|--help) awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0" | sed "s/<App>/$BASE_APP_NAME/g"; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)"; exit 1 ;;
     esac
     shift
@@ -40,7 +46,7 @@ if ! command -v swift >/dev/null 2>&1; then
     exit 1
 fi
 
-echo "LetterLauncher $VERSION (build $BUILD_NUMBER)"
+echo "$BASE_APP_NAME $VERSION (build $BUILD_NUMBER)"
 
 if [ "$USE_DIALOG" = true ]; then
     # Suffix selection & installation destination dialog box
@@ -62,13 +68,13 @@ on run argv
 
     set mainAlert to current application's NSAlert's alloc()'s init()
     mainAlert's setMessageText:("Build " & appName)
-    mainAlert's setInformativeText:"As the app will only work on the system on which it was built and can't be shared without the source files, adding a suffix to each build is recommended."
+    mainAlert's setInformativeText:"An ad-hoc signed build only runs on the Mac that built it. A suffix tells builds from different Macs apart."
     mainAlert's addButtonWithTitle:"Build"
     mainAlert's addButtonWithTitle:"Cancel"
 
     set containerView to current application's NSView's alloc()'s initWithFrame:(current application's NSMakeRect(0, 0, 400, 140))
 
-    set radioComputer to my makeRadio("Computer name (" & computerName & ")", 110, 390, 1)
+    set radioComputer to my makeRadio("Computer name (" & computerName & ")", 110, 390, 0)
     containerView's addSubview:radioComputer
 
     set radioCustom to my makeRadio("Custom name:", 80, 115, 0)
@@ -77,20 +83,23 @@ on run argv
     set customField to current application's NSTextField's alloc()'s initWithFrame:(current application's NSMakeRect(120, 80, 260, 22))
     customField's setPlaceholderString:"Enter custom suffix"
     customField's setDelegate:me
+    -- Return in a text field doesn't reach the alert's default button: let the field click Build itself
+    customField's setTarget:me
+    customField's setAction:"fieldReturn:"
     containerView's addSubview:customField
 
-    set radioNoSuffix to my makeRadio("No suffix", 50, 390, 0)
+    set radioNoSuffix to my makeRadio("No suffix", 50, 390, 1)
     containerView's addSubview:radioNoSuffix
 
     set checkbox to current application's NSButton's alloc()'s initWithFrame:(current application's NSMakeRect(0, 10, 390, 22))
     checkbox's setButtonType:(current application's NSSwitchButton)
     checkbox's setTitle:"Install into Applications folder (/Applications)"
-    checkbox's setState:0
+    checkbox's setState:1
     containerView's addSubview:checkbox
 
     mainAlert's setAccessoryView:containerView
     mainAlert's layout()
-    -- Typing goes straight into the name field (and picks "Custom name")
+    -- Typing goes straight into the name field (and picks "Custom name"); Return builds with the defaults
     mainAlert's |window|()'s setInitialFirstResponder:customField
 
     -- osascript runs in the background: macOS refuses AppKit's own activation request
@@ -102,10 +111,10 @@ on run argv
     if response is 1000 then
         if (radioCustom's state() as integer is 1) then
             set choice to "Custom Name"
-        else if (radioNoSuffix's state() as integer is 1) then
-            set choice to "No Suffix"
-        else
+        else if (radioComputer's state() as integer is 1) then
             set choice to "Computer Name"
+        else
+            set choice to "No Suffix"
         end if
     else
         set choice to "Cancel"
@@ -144,8 +153,12 @@ end radioClicked:
 on controlTextDidChange:aNotification
     my selectRadio(radioCustom)
 end controlTextDidChange:
+
+on fieldReturn:sender
+    current application's NSApp's stopModalWithCode:1000
+end fieldReturn:
 APPLESCRIPT
-    DIALOG_RESULT=$(osascript -e "$DIALOG_SCRIPT" "$BASE_APP_NAME" "$COMPUTER_NAME" 2>/dev/null || echo "Cancel|false|")
+    DIALOG_RESULT=$(osascript -e "$DIALOG_SCRIPT" "$BASE_APP_NAME" "$COMPUTER_NAME" 2>/dev/null || echo "Cancel|true|")
 
     # Check if user cancelled
     CHOICE=$(echo "$DIALOG_RESULT" | cut -d'|' -f1)
@@ -182,7 +195,6 @@ fi
 APP_NAME="${BASE_APP_NAME}${SUFFIX}"
 echo "=== Building ${APP_NAME}.app ==="
 
-DEPLOYMENT_TARGET="13.0"   # Match Package.swift platforms (.macOS(.v13))
 BUILD_PATH="/private/tmp/${BASE_APP_NAME}_build"
 
 if [ "$INSTALL_TO_APPS" = "true" ]; then
@@ -341,6 +353,18 @@ echo "Signing application..."
 codesign --force --deep --sign - "$APP_BUNDLE"
 codesign --verify --verbose "$APP_BUNDLE"
 
+# A running copy keeps executing the old binary after the bundle is replaced: quit it now, reopen it below.
+# Matched by path, not bundle identifier, so builds with another suffix keep running.
+RUNNING_PIDS=$(pgrep -f "^$FINAL_APP_BUNDLE/Contents/MacOS/" || true)
+if [ -n "$RUNNING_PIDS" ]; then
+    echo "Quitting the running ${APP_NAME}.app..."
+    kill $RUNNING_PIDS 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -f "^$FINAL_APP_BUNDLE/Contents/MacOS/" >/dev/null || break
+        sleep 0.5
+    done
+fi
+
 # Install to final destination
 # Old bundles are only removed now, so a failed build leaves the previous app working
 echo "Installing ${APP_NAME}.app to $FINAL_APP_BUNDLE..."
@@ -355,6 +379,11 @@ touch "$FINAL_APP_BUNDLE"
 echo "Registering application with Launch Services..."
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -r "$FINAL_APP_BUNDLE" || \
     echo "Warning: Launch Services registration failed; the app bundle was still built successfully."
+
+if [ -n "$RUNNING_PIDS" ]; then
+    echo "Reopening ${APP_NAME}.app..."
+    open "$FINAL_APP_BUNDLE" || echo "Warning: could not reopen the app; open it yourself."
+fi
 
 if [ "$MAKE_ZIP" = true ]; then
     mkdir -p "$WORKSPACE_DIR/dist"

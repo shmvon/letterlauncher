@@ -2,14 +2,19 @@ import SwiftUI
 import AppKit
 import Combine
 
+// AppKit entry point instead of a SwiftUI `App`: a SwiftUI app needs at least one scene, and the
+// placeholder `Settings { EmptyView() }` opened as an empty "LetterLauncher Settings" window
+// whenever the app was opened again from Finder. Without SwiftUI scenes there is no window but the overlay.
 @main
-struct LetterLauncher: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+@MainActor
+enum LetterLauncher {
+    // NSApplication.delegate is weak: keep a strong reference for the app's lifetime
+    private static let appDelegate = AppDelegate()
 
-    var body: some Scene {
-        Settings {
-            EmptyView()
-        }
+    static func main() {
+        let app = NSApplication.shared
+        app.delegate = appDelegate
+        app.run()
     }
 }
 

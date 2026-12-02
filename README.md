@@ -1,71 +1,69 @@
-# 🚀 LetterLauncher
+# LetterLauncher
 
-A keyboard-first, ultra-fast macOS application launcher built with Swift and SwiftUI.
+A keyboard-first macOS application launcher, written in Swift and SwiftUI.
 
-LetterLauncher runs as a lightweight menu bar utility. With a single keyboard shortcut, it brings up a modern, translucent overlay showing your applications. You can instantly jump to apps by typing their first letter, navigate with arrow keys, and launch them with `Return`.
+LetterLauncher runs in the menu bar (the italic "LL"). A global shortcut opens a translucent overlay with your applications: type a letter to jump to an app, move with the arrow keys, launch with `Return`.
 
----
+## Features
 
-## ✨ Features
+- **Letter jump**: a letter selects the first app starting with it; pressing it again cycles through the other matches.
+- **Favorites**: mark apps with `Space` and open them in their own view.
+- **Custom shortcuts**: change both global shortcuts from the menu bar item.
+- **No windows**: the app has only the overlay and the menu bar item. Opening it again from Finder does not open a window.
 
-- **Keyboard-First Design**: Launch any app in seconds without touching your mouse.
-- **Letter Jump**: Press a letter key to immediately focus on applications starting with that character.
-- **Translucent Overlay**: A beautiful macOS-native design utilizing `.ultraThinMaterial` for a sleek, glassmorphic look.
-- **Favorites System**: Keep your most-used apps handy. Toggle favorites with the `Space` key and view them in a dedicated grid.
-- **Customizable Shortcuts**: Modify the global hotkeys for both **Favorites** and **All Apps** views directly from the menu bar status item.
+## How to use
 
----
+### Global shortcuts (default)
 
-## ⌨️ How to Use
+- **All applications**: `Ctrl` + `Shift` + `J`
+- **Favorites**: `Ctrl` + `J`
 
-### Global Shortcuts (Default)
-- **All Applications**: `Ctrl` + `Shift` + `J`
-- **Favorites Only**: `Ctrl` + `J`
+Pressing a shortcut again closes the overlay. To change a shortcut, click "LL" in the menu bar, hold `Option` and choose "Set Favorites Hotkey…" or "Set All Apps Hotkey…", then press the new key combination.
 
-### In-App Navigation
-- **`Type a Letter`**: Focus/jump to the first app starting with that letter.
-- **`Left / Right Arrow`**: Navigate item-by-item.
-- **`Up / Down Arrow`**: Navigate row-by-row (grid spans 7 items wide).
-- **`Space`**: Toggle the current application as a favorite (displays a ★).
-- **`Return` / `Enter`**: Launch the selected application.
-- **`Escape (⎋)`** or **`Click Outside`**: Close the launcher overlay.
+### In the overlay
 
----
+- **Letter**: jump to the next app starting with that letter.
+- **Left / Right arrow**: previous or next app.
+- **Up / Down arrow**: seven apps back or forward (one row).
+- **Space**: add the selected app to the favorites (★), or remove it after confirmation.
+- **Return**: launch the selected app.
+- **Escape** or **click outside**: close the overlay.
 
-## 🛠️ Build and Installation
+LetterLauncher lists the apps in `/Applications`, `/System/Applications`, `/System/Applications/Utilities` and `~/Applications`. Shortcuts and favorites are stored in `~/Library/Application Support/LetterLauncher/settings.json`.
 
-To install and build the application on your computer:
+## Build and install
 
-1. **Clone or Download the Repository**:
-   ```bash
-   git clone https://github.com/shmvon/letterlauncher.git
-   cd letterlauncher
-   ```
+Requirements: macOS 13 or later, and Swift 6.3 or later from Xcode or the Command Line Tools (`xcode-select --install`).
 
-2. **Run the Build Script**:
-   ```bash
-   bash build.sh
-   ```
-   A dialog asks for a name suffix (computer name by default, because an ad-hoc signed build only runs on the Mac that built it) and whether to install into `/Applications`. Without the dialog: `bash build.sh --no-dialog [--install] [--suffix NAME]`. `--zip` also writes `dist/LetterLauncher-<version>.zip`; `--clean` flushes the build cache. The script works from any folder, builds in `/private/tmp/LetterLauncher_build` (incremental), and picks the newest macOS SDK that can build on this Mac, falling back to an older one when only the Command Line Tools are installed. The version comes from `VERSION`, the build number from the commit count.
+```bash
+git clone https://github.com/shmvon/letterlauncher.git
+cd letterlauncher
+bash build.sh
+```
 
----
+A dialog asks for a name suffix and the install location. The defaults (no suffix, install into `/Applications`) give `/Applications/LetterLauncher.app`; press `Return` to accept them. A suffix such as the computer name tells builds from different Macs apart.
 
-## 📂 Project Structure
+| Command | Result |
+| --- | --- |
+| `bash build.sh --no-dialog` | `LetterLauncher.app` into `/Applications`, no questions |
+| `bash build.sh --here` | Into the project folder instead |
+| `bash build.sh --suffix NAME` | `LetterLauncher_NAME.app` |
+| `bash build.sh --zip` | Also `dist/LetterLauncher-<version>.zip` |
+| `bash build.sh --clean` | Flush the build cache first |
 
-- [Sources](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/Sources) - Swift source files containing the app logic and SwiftUI views.
-- [Resources](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/Resources) - Shared assets, including the high-resolution application icon.
-- [build.sh](file:///Users/semvandekerckhove/Google%20Drive%20-%20sem/_Code/AntiGravity/260429_LetterLauncher/build.sh) - Compilation and packaging script.
-- `_Ignore/` - Local development notes, guides, and temporary scratch tests (excluded from GitHub via `.gitignore`).
-- `_Scratch/` - Directory for backups, raw assets, and older build versions (excluded from GitHub via `.gitignore`).
+The script works from any folder and builds incrementally in `/private/tmp/LetterLauncher_build`. It uses the newest macOS SDK that can build on the Mac and falls back to an older one when only the Command Line Tools are installed. A running copy is quit before it is replaced and reopened afterwards. The version comes from `VERSION`, the build number from the commit count.
 
----
+The app is signed ad hoc, so a build only runs on the Mac that built it. To use it on another Mac, build it there.
 
-## 🔒 Permissions & Security
+## Project structure
 
-Since LetterLauncher registers global hotkeys and launches other applications, macOS will prompt you to grant it permissions:
-- **Accessibility**: Required for `HotkeyManager` to listen to the global keyboard shortcuts even when the app is in the background.
-- **Automation / System Events**: Required to launch other applications.
+- [Sources/LetterLauncher](Sources/LetterLauncher): the app (entry point and menu bar, overlay view, key handling, hotkeys, app discovery, settings).
+- [Resources](Resources): `Info.plist` and the app icon.
+- [build.sh](build.sh): builds, signs and installs the app.
+- [VERSION](VERSION): the version number.
 
----
+## Permissions
+
+- **Accessibility**: needed for the global shortcuts, which listen to key presses while another app is active. Grant it in System Settings > Privacy & Security > Accessibility. A new ad-hoc signed build can lose this permission; if the shortcuts stop working after a build, remove LetterLauncher from the list and add it again.
 
 *Created by [shmvon](https://github.com/shmvon)*
