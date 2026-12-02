@@ -9,11 +9,13 @@
 #   bash build.sh --zip           Also make dist/<App>[_NAME]-<version>.zip (for a GitHub release)
 #   bash build.sh --clean         Flush the build cache first
 #   bash build.sh --help          Show this text
+#   SIGN_IDENTITY=NAME bash build.sh   Sign with another certificate ("-" = ad hoc)
 set -e
 
 # Per-app settings: the only lines that differ between apps
 BASE_APP_NAME="LetterLauncher"   # Bundle and executable name
-DEPLOYMENT_TARGET="13.0"          # Oldest macOS the app runs on (match platforms: in Package.swift)
+DEPLOYMENT_TARGET="13.0"   # Oldest macOS the app runs on (match platforms: in Package.swift)
+SIGN_CERT="LetterLauncher Dev"   # Self-signed code signing certificate; ad hoc when it isn't in the keychain
 
 WORKSPACE_DIR="$(cd "$(dirname "$0")" && pwd)"
 # Double-clicking (or running it from elsewhere) starts in another folder; SwiftPM needs the package folder
@@ -337,6 +339,7 @@ chmod 644 "$CONTENTS_DIR/Info.plist"
 # The version comes from the VERSION file, the build number from the commit count
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$CONTENTS_DIR/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$CONTENTS_DIR/Info.plist"
+plutil -replace LSMinimumSystemVersion -string "$DEPLOYMENT_TARGET" "$CONTENTS_DIR/Info.plist"
 
 # Copy App Icon if present
 if [ -f "$WORKSPACE_DIR/Resources/AppIcon.icns" ]; then
@@ -348,9 +351,20 @@ fi
 xattr -cr "$APP_BUNDLE" 2>/dev/null || true
 chmod -R u+w,a+rX "$APP_BUNDLE"
 
-# Sign ad-hoc
-echo "Signing application..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+# Sign. A stable certificate keeps privacy permissions (Accessibility) across rebuilds; an ad-hoc
+# signature changes with every build, and macOS then drops them. The certificate doesn't need to be
+# trusted: codesign accepts a self-signed one that find-identity marks CSSMERR_TP_NOT_TRUSTED.
+if [ -z "$SIGN_IDENTITY" ]; then
+    if security find-identity -p codesigning 2>/dev/null | grep -qF "\"$SIGN_CERT\""; then
+        SIGN_IDENTITY="$SIGN_CERT"
+    else
+        SIGN_IDENTITY="-"
+        echo "Note: certificate \"$SIGN_CERT\" not found, signing ad hoc. Privacy permissions such as"
+        echo "Accessibility may have to be granted again after this build (see the README)."
+    fi
+fi
+echo "Signing application (identity: $SIGN_IDENTITY)..."
+codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 codesign --verify --verbose "$APP_BUNDLE"
 
 # A running copy keeps executing the old binary after the bundle is replaced: quit it now, reopen it below.

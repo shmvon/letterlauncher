@@ -65,6 +65,22 @@ The app is signed ad hoc, so a build only runs on the Mac that built it. To use 
 
 ## Permissions
 
-- **Accessibility**: needed for the global shortcuts, which listen to key presses while another app is active. Grant it in System Settings > Privacy & Security > Accessibility. A new ad-hoc signed build can lose this permission; if the shortcuts stop working after a build, remove LetterLauncher from the list and add it again.
+- **Accessibility**: needed for the global shortcuts, which listen to key presses while another app is active. Grant it in System Settings > Privacy & Security > Accessibility.
+
+### After installing a new build
+
+If the shortcuts do nothing after a new build, while the launcher does open from the menu bar, macOS has dropped the Accessibility permission. The build is signed ad hoc, which gives it a new signature every time. Reset the permission:
+
+1. Quit LetterLauncher (menu bar "LL" > Quit LetterLauncher).
+2. Remove the old entry: in System Settings > Privacy & Security > Accessibility, select LetterLauncher and click "−", or run `tccutil reset Accessibility com.example.LetterLauncher`.
+3. Open LetterLauncher, add it to the Accessibility list again and switch it on.
+
+To keep the permission across builds, create a self-signed code signing certificate once and `build.sh` signs with it from then on:
+
+1. Keychain Access > Certificate Assistant > Create a Certificate…
+2. Name: `LetterLauncher Dev`, Identity Type: Self-Signed Root, Certificate Type: Code Signing. Click Create.
+3. Build again and reset the permission one last time, as above.
+
+`SIGN_IDENTITY="Other Name" bash build.sh` signs with another certificate you already have.
 
 *Created by [shmvon](https://github.com/shmvon)*
