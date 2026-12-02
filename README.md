@@ -43,13 +43,10 @@ To install and build the application on your computer:
    ```
 
 2. **Run the Build Script**:
-   The `build.sh` script automates the compilation, packages the executable into a macOS `.app` bundle, names it based on your computer name, and signs it locally (ad-hoc signing) so it runs immediately.
    ```bash
-   ./build.sh
+   bash build.sh
    ```
-
-3. **Install**:
-   Move the generated `LetterLauncher-<your-computer-name>.app` to your `/Applications` folder.
+   A dialog asks for a name suffix (computer name by default, because an ad-hoc signed build only runs on the Mac that built it) and whether to install into `/Applications`. Without the dialog: `bash build.sh --no-dialog [--install] [--suffix NAME]`. `--zip` also writes `dist/LetterLauncher-<version>.zip`; `--clean` flushes the build cache. The script works from any folder, builds in `/private/tmp/LetterLauncher_build` (incremental), and picks the newest macOS SDK that can build on this Mac, falling back to an older one when only the Command Line Tools are installed. The version comes from `VERSION`, the build number from the commit count.
 
 ---
 
