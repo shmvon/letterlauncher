@@ -10,6 +10,10 @@ enum ViewMode {
 @MainActor
 class ViewState: ObservableObject {
     static let shared = ViewState()
+
+    /// Apps per grid row. LauncherView lays the grid out with exactly this many columns,
+    /// so Up/Down (which move one row) always land on the app directly above or below.
+    nonisolated static let columnCount = 7
     
     @Published var isVisible: Bool = false
     
@@ -84,11 +88,11 @@ class ViewState: ObservableObject {
             return true
         }
         if event.keyCode == 125 { // Down
-            selectedAppIndex = min(displayedApps.count - 1, selectedAppIndex + 7)
+            selectedAppIndex = min(displayedApps.count - 1, selectedAppIndex + Self.columnCount)
             return true
         }
         if event.keyCode == 126 { // Up
-            selectedAppIndex = max(0, selectedAppIndex - 7)
+            selectedAppIndex = max(0, selectedAppIndex - Self.columnCount)
             return true
         }
         

@@ -1,12 +1,21 @@
 import SwiftUI
 
+/// Panel and tile styling, kept in line with AppSalute's switcher overlay.
+enum LauncherStyle {
+    static let panelCornerRadius: CGFloat = 24
+    static let tileCornerRadius: CGFloat = 16
+    static let panelBorder = Color.primary.opacity(0.12)
+    /// Outline for unselected tiles (no fill, so they don't read as boxes in a box).
+    static let tileOutline = Color.primary.opacity(0.08)
+}
+
 struct LauncherView: View {
     @StateObject private var state = ViewState.shared
     @StateObject private var settings = SettingsManager.shared
     
-    let columns = [
-        GridItem(.adaptive(minimum: 94))
-    ]
+    // A fixed number of columns, shared with the Up/Down navigation in ViewState.
+    // (An adaptive grid picks its own count, which the arrow keys can't know.)
+    let columns = Array(repeating: GridItem(.flexible(minimum: 94), spacing: 8), count: ViewState.columnCount)
     
     var body: some View {
         VStack(spacing: 0) {
@@ -21,10 +30,8 @@ struct LauncherView: View {
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 11)
-            
-            Divider()
-                .padding(.horizontal, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 4)
             
             // Content
             if state.displayedApps.isEmpty {
@@ -87,8 +94,17 @@ struct LauncherView: View {
             }
         }
         .frame(width: 780, height: 540)
-        .background(.ultraThinMaterial)
-        .cornerRadius(20)
+        // Empty areas (header, margins) drag the panel; tiles keep their own clicks
+        .background(WindowDragArea())
+        .background(
+            RoundedRectangle(cornerRadius: LauncherStyle.panelCornerRadius, style: .continuous)
+                .fill(.thinMaterial)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: LauncherStyle.panelCornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LauncherStyle.panelCornerRadius, style: .continuous)
+                .strokeBorder(LauncherStyle.panelBorder, lineWidth: 1)
+        )
     }
 }
 
@@ -111,11 +127,11 @@ struct AppItemView: View {
     
     var backgroundColor: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.9)
+            return Color.accentColor.opacity(0.2)
         } else if matchesActiveLetter {
             return Color.primary.opacity(0.12)
         } else {
-            return Color.primary.opacity(0.025)
+            return Color.clear
         }
     }
     
@@ -132,15 +148,21 @@ struct AppItemView: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .truncationMode(.tail)
-                    .foregroundColor(isSelected ? .white : .primary)
+                    .foregroundColor(isSelected ? .primary : .secondary)
             }
             .frame(width: 84, height: 88)
             .padding(6)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: LauncherStyle.tileCornerRadius, style: .continuous)
                     .fill(backgroundColor)
             )
-            .scaleEffect(isSelected ? 1.04 : 1.0)
+            .overlay(
+                RoundedRectangle(cornerRadius: LauncherStyle.tileCornerRadius, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? Color.accentColor : LauncherStyle.tileOutline,
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            )
             .animation(.easeOut(duration: 0.12), value: isSelected)
             .animation(.easeOut(duration: 0.2), value: matchesActiveLetter)
             
@@ -160,4 +182,17 @@ struct AppItemView: View {
             }
         }
     }
+}
+
+/// A transparent AppKit view that moves its window when dragged. Used as the panel background,
+/// so dragging the header or the margins moves the launcher.
+struct WindowDragArea: NSViewRepresentable {
+    final class DragView: NSView {
+        override func mouseDown(with event: NSEvent) {
+            window?.performDrag(with: event)
+        }
+    }
+
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

@@ -104,13 +104,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         panel.level = .floating
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        panel.hasShadow = false          // The SwiftUI view draws its own fine border, as in AppSalute
+        panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         
         let hostingView = NSHostingView(rootView: LauncherView())
         hostingView.translatesAutoresizingMaskIntoConstraints = false
         panel.contentView = hostingView
-        panel.center()
+        // Remember where the user dragged the panel, also across launches
+        panel.setFrameAutosaveName("LauncherPanel")
+        if !panel.setFrameUsingName("LauncherPanel") {
+            panel.center()
+        }
         
         self.overlayWindow = panel
     }
@@ -120,7 +125,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         removeMonitors()
         
-        panel.center()
+        // Keep the dragged position; re-center only if it is no longer on any screen (display unplugged)
+        if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
+            panel.center()
+        }
         // Make key and activate: this steals focus from the previous app
         // so keystrokes go to our panel, not the text editor
         panel.makeKeyAndOrderFront(nil)

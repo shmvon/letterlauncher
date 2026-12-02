@@ -28,6 +28,7 @@ Pressing a shortcut again closes the overlay. To change a shortcut, click "LL" i
 - **Space**: add the selected app to the favorites (★), or remove it after confirmation.
 - **Return**: launch the selected app.
 - **Escape** or **click outside**: close the overlay.
+- **Drag the header or the edges**: move the overlay. It opens at the same place next time.
 
 LetterLauncher lists the apps in `/Applications`, `/System/Applications`, `/System/Applications/Utilities` and `~/Applications`. Shortcuts and favorites are stored in `~/Library/Application Support/LetterLauncher/settings.json`.
 
